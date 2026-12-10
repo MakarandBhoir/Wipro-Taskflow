@@ -4,6 +4,8 @@ window.TaskFlow = window.TaskFlow || {};
 
 TaskFlow.storage = (() => {
   const key = "taskflow.tasks.v1";
+  const preferencesKey = "taskflow.preferences.v1";
+  const defaultPreferences = { search: "", status: "all", priority: "all", category: "", sort: "due" };
   let blocked = false;
 
   const load = () => {
@@ -54,5 +56,36 @@ TaskFlow.storage = (() => {
     }
   };
 
-  return { load, save, reset };
+  const loadPreferences = () => {
+    try {
+      const raw = window.localStorage.getItem(preferencesKey);
+      if (raw === null) return { ...defaultPreferences };
+      const data = JSON.parse(raw);
+      if (!data || data.version !== 1 || typeof data.preferences !== "object") return { ...defaultPreferences };
+      const preferences = data.preferences;
+      const statuses = ["all", "active", "To Do", "In Progress", "Completed"];
+      const priorities = ["all", ...TaskFlow.validation.priorities];
+      const sorts = ["due", "newest", "priority", "title"];
+      return {
+        search: typeof preferences.search === "string" ? preferences.search.trim().slice(0, 200) : "",
+        status: statuses.includes(preferences.status) ? preferences.status : "all",
+        priority: priorities.includes(preferences.priority) ? preferences.priority : "all",
+        category: typeof preferences.category === "string" ? preferences.category.slice(0, 40) : "",
+        sort: sorts.includes(preferences.sort) ? preferences.sort : "due",
+      };
+    } catch {
+      return { ...defaultPreferences };
+    }
+  };
+
+  const savePreferences = (preferences) => {
+    try {
+      window.localStorage.setItem(preferencesKey, JSON.stringify({ version: 1, preferences }));
+      return { ok: true };
+    } catch {
+      return { ok: false };
+    }
+  };
+
+  return { load, save, reset, loadPreferences, savePreferences };
 })();

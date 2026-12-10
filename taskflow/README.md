@@ -16,6 +16,7 @@ Google Fonts and an Unsplash workspace photograph are optional visual enhancemen
 - Change task status directly from the task list; expand notes to view full descriptions.
 - Search titles, descriptions, and categories; combine status, priority, and category filters.
 - Sort by due date, creation time, priority, or title.
+- Preserve search, status, priority, category, and sort preferences across browser reloads.
 - View global task counts and completion progress; highlight overdue unfinished tasks.
 - Validate required fields and lengths, confirm deletion, and navigate dialogs using the keyboard.
 - Preserve existing state and form input if saving fails. Unreadable saved data requires explicit confirmation before reset.

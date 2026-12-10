@@ -5,6 +5,7 @@ const { chromium } = require('playwright');
 
 const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
 const key = 'taskflow.tasks.v1';
+const preferencesKey = 'taskflow.preferences.v1';
 
 const run = async () => {
   const browser = await chromium.launch();
@@ -111,6 +112,30 @@ const run = async () => {
     await page.locator('#sort').selectOption('newest');
     assert.equal(await page.locator('.task-title').first().textContent(), 'Ship the proposal');
     await page.locator('#sort').selectOption('due');
+    await rowFor('Read design notes').locator('select').selectOption('In Progress');
+    await page.locator('#search').fill('design');
+    await page.locator('#status-filter').selectOption('In Progress');
+    await page.locator('#priority-filter').selectOption('Low');
+    await page.locator('#category-filter').selectOption('Personal');
+    await page.locator('#sort').selectOption('title');
+    await page.reload();
+    assert.equal(await page.locator('#search').inputValue(), 'design');
+    assert.equal(await page.locator('#status-filter').inputValue(), 'In Progress');
+    assert.equal(await page.locator('#priority-filter').inputValue(), 'Low');
+    assert.equal(await page.locator('#category-filter').inputValue(), 'Personal');
+    assert.equal(await page.locator('#sort').inputValue(), 'title');
+    assert.equal(await page.locator('.task-row').count(), 1);
+    await page.locator('#clear-filters').click();
+    await page.reload();
+    assert.equal(await page.locator('#search').inputValue(), '');
+    assert.equal(await page.locator('#status-filter').inputValue(), 'all');
+    assert.equal(await page.locator('#priority-filter').inputValue(), 'all');
+    assert.equal(await page.locator('#category-filter').inputValue(), '');
+    assert.equal(await page.locator('#sort').inputValue(), 'title');
+    await page.evaluate((storageKey) => localStorage.setItem(storageKey, '{broken'), preferencesKey);
+    await page.reload();
+    assert.equal(await page.locator('#search').inputValue(), '');
+    assert.equal(await page.locator('#storage-warning').isVisible(), false);
 
     await page.screenshot({ path: '/tmp/task-flow-desktop.png', fullPage: true });
     for (const width of [375, 320, 768, 1440]) {

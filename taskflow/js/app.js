@@ -8,7 +8,7 @@
   let editingId = null;
   let confirmation = null;
   let submitting = false;
-  const filters = { search: "", status: "all", priority: "all", category: "", sort: "due" };
+  const filters = storage.loadPreferences();
   const form = document.getElementById("task-form");
   const taskDialog = document.getElementById("task-dialog");
   const confirmDialog = document.getElementById("confirm-dialog");
@@ -41,11 +41,17 @@
 
   const hasFilters = () => Boolean(filters.search || filters.status !== "all" || filters.priority !== "all" || filters.category);
 
+  const persistFilters = () => {
+    storage.savePreferences(filters);
+  };
+
   const syncFilters = () => {
     document.getElementById("search").value = filters.search;
     document.getElementById("status-filter").value = filters.status;
     document.getElementById("priority-filter").value = filters.priority;
+    document.getElementById("category-filter").value = filters.category;
     document.getElementById("sort").value = filters.sort;
+    persistFilters();
     render();
   };
 
@@ -210,9 +216,17 @@
     }
   });
 
-  document.getElementById("search").addEventListener("input", (event) => { filters.search = event.target.value.trim(); render(); });
+  document.getElementById("search").addEventListener("input", (event) => {
+    filters.search = event.target.value.trim();
+    persistFilters();
+    render();
+  });
   [["status-filter", "status"], ["priority-filter", "priority"], ["category-filter", "category"], ["sort", "sort"]].forEach(([id, key]) => {
-    document.getElementById(id).addEventListener("change", (event) => { filters[key] = event.target.value; render(); });
+    document.getElementById(id).addEventListener("change", (event) => {
+      filters[key] = event.target.value;
+      persistFilters();
+      render();
+    });
   });
   document.getElementById("clear-filters").addEventListener("click", clearFilters);
   document.getElementById("empty-action").addEventListener("click", () => { if (hasFilters()) clearFilters(); else openTask(); });
@@ -224,5 +238,5 @@
   document.addEventListener("visibilitychange", () => { if (!document.hidden) { refreshDate(); render(); } });
   refreshDate();
   ui.warning(loaded.error, loaded.recoverable);
-  render();
+  syncFilters();
 })();
