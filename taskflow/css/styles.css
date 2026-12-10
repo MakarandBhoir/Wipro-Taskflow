@@ -110,7 +110,11 @@ h2 { font-size: 18px; font-weight: 800; }
 .filter > span { font-size: 9px; color: var(--muted); }
 .filter select { font-size: 11px; border: 0; color: var(--ink); background: white; padding: 2px 16px 2px 0; min-width: 0; width: 100%; max-width: 170px; }
 .sort-filter { margin-left: auto; }
-.list-heading, .task-row { display: grid; grid-template-columns: minmax(160px, 1fr) 85px 140px 106px 74px; gap: 16px; align-items: center; }
+.bulk-toolbar { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; margin-bottom: 12px; }
+.select-all { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; font-weight: 600; }
+.select-all input, .task-select { accent-color: var(--teal); width: 16px; height: 16px; margin: 0; }
+#selection-count { color: var(--muted); font-size: 12px; margin-right: auto; }
+.list-heading, .task-row { display: grid; grid-template-columns: 16px minmax(160px, 1fr) 85px 140px 106px 74px; gap: 16px; align-items: center; }
 .list-heading { padding: 12px 18px; color: var(--muted); font-size: 10px; border-top: 1px solid var(--line); border-bottom: 1px solid var(--line); background: #eef2f380; }
 .align-right { text-align: right; }
 .task-list { list-style: none; padding: 0; margin: 0; }
@@ -188,7 +192,7 @@ body:has(dialog[open]) { overflow: hidden; }
   .stats { gap: 10px; }
   .stat { padding: 14px; }
   .stat-bottom { min-height: 30px; }
-  .list-heading, .task-row { grid-template-columns: minmax(130px, 1fr) 72px 122px 88px 68px; gap: 10px; padding-left: 12px; padding-right: 12px; }
+  .list-heading, .task-row { grid-template-columns: 16px minmax(130px, 1fr) 72px 122px 88px 68px; gap: 10px; padding-left: 12px; padding-right: 12px; }
 }
 @media (max-width: 960px) {
   .app-shell { grid-template-columns: 1fr; }
@@ -225,7 +229,8 @@ body:has(dialog[open]) { overflow: hidden; }
   .sort-filter { margin-left: 0; }
   .list-heading { display: none; }
   .task-row { grid-template-columns: minmax(0, 1fr) auto; gap: 12px; padding: 18px 12px; }
-  .task-info { grid-column: 1 / -1; }
+  .task-select { grid-column: 1; grid-row: 1; align-self: start; margin-top: 2px; }
+  .task-info { grid-column: 2; grid-row: 1; }
   .priority-badge { grid-column: 1; grid-row: 2; }
   .status-select { grid-column: 2; grid-row: 2; }
   .due-date { grid-column: 1; grid-row: 3; }
