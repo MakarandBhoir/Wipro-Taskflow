@@ -10,6 +10,8 @@
   <script src="js/validation.js" defer></script>
   <script src="js/storage.js" defer></script>
   <script src="js/ui.js" defer></script>
+  <script src="js/config.js" defer></script>
+  <script src="js/auth.js" defer></script>
   <script src="js/app.js" defer></script>
 </head>
 <body>
@@ -28,8 +30,21 @@
     <symbol id="icon-arrow" viewBox="0 0 24 24"><path d="M7 17 17 7M7 7h10v10"/></symbol>
     <symbol id="icon-alert" viewBox="0 0 24 24"><path d="m10.3 3.9-8.1 14a2 2 0 0 0 1.7 3.1h16.2a2 2 0 0 0 1.7-3.1l-8.1-14a2 2 0 0 0-3.4 0ZM12 9v4M12 17h.01"/></symbol>
   </svg>
-  <a class="skip-link" href="#main">Skip to tasks</a>
-  <div class="app-shell">
+  <a class="skip-link" href="#main" hidden>Skip to tasks</a>
+  <main id="login-screen" class="login-screen" aria-labelledby="login-heading">
+    <form id="login-form" class="login-card">
+      <h1 id="login-heading">Log in to Task Flow<span>.</span></h1>
+      <p>Use your administrator-provided account to access your workspace.</p>
+      <div class="form-fields">
+        <label class="field" for="login-email">Email<input id="login-email" name="email" type="email" autocomplete="username" maxlength="254" required></label>
+        <label class="field" for="login-password">Password<input id="login-password" name="password" type="password" autocomplete="current-password" required></label>
+      </div>
+      <p id="auth-error" class="form-error" role="alert" hidden></p>
+      <button id="login-submit" class="button primary" type="submit">Log in</button>
+      <p>Need an account or a password reset? Contact your administrator.</p>
+    </form>
+  </main>
+  <div class="app-shell" hidden>
     <aside class="sidebar" aria-label="Workspace navigation">
       <a class="brand" href="index.html" aria-label="Task Flow home"><span class="brand-mark"><svg class="icon"><use href="#icon-logo"/></svg></span>Task<span class="brand-light">Flow</span></a>
       <div class="workspace-label">PERSONAL WORKSPACE</div>
@@ -43,7 +58,8 @@
         <div class="progress-heading"><span>Your progress</span><strong id="progress-label">0%</strong></div>
         <progress id="completion-progress" value="0" max="100" aria-label="Task completion">0%</progress>
         <p id="progress-copy">A fresh start. Make room for what matters.</p>
-        <div class="profile"><span class="avatar">ME</span><div><strong>My workspace</strong><span>Personal account</span></div><span class="online-dot" title="Local workspace"></span></div>
+        <div class="profile"><span class="avatar">ME</span><div><strong id="account-email"></strong><span>Signed in</span></div></div>
+        <button type="button" class="button secondary" id="logout">Log out</button>
       </div>
     </aside>
 

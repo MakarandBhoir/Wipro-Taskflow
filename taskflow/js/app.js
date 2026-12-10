@@ -278,6 +278,20 @@
   document.getElementById("empty-action").addEventListener("click", () => { if (hasFilters()) clearFilters(); else openTask(); });
   document.getElementById("reset-storage").addEventListener("click", () => askConfirmation("reset"));
 
+  TaskFlow.auth.onChange((user) => {
+    storage.setUser(user?.id);
+    const result = storage.load();
+    tasks = result.tasks;
+    storageBlocked = !user || Boolean(result.error);
+    selected.clear();
+    editingId = null;
+    confirmation = null;
+    form.reset();
+    Object.assign(filters, storage.loadPreferences());
+    ui.warning(result.error, result.recoverable);
+    syncFilters();
+  });
+
   const refreshDate = () => {
     document.getElementById("today-label").textContent = new Intl.DateTimeFormat(undefined, { weekday: "long", month: "long", day: "numeric", year: "numeric" }).format(new Date());
   };

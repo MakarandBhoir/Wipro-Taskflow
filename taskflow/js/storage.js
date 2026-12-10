@@ -3,12 +3,13 @@
 window.TaskFlow = window.TaskFlow || {};
 
 TaskFlow.storage = (() => {
-  const key = "taskflow.tasks.v1";
-  const preferencesKey = "taskflow.preferences.v1";
+  let key = null;
+  let preferencesKey = null;
   const defaultPreferences = { search: "", status: "all", priority: "all", category: "", sort: "due" };
   let blocked = false;
 
   const load = () => {
+    if (!key) return { tasks: [], error: null, recoverable: false };
     try {
       const raw = window.localStorage.getItem(key);
       if (raw === null) {
@@ -37,6 +38,7 @@ TaskFlow.storage = (() => {
   };
 
   const save = (tasks) => {
+    if (!key) return { ok: false, error: "Log in before changing tasks." };
     if (blocked) return { ok: false, error: "Resolve the saved-data warning before changing tasks." };
     try {
       window.localStorage.setItem(key, JSON.stringify({ version: 1, tasks }));
@@ -47,6 +49,7 @@ TaskFlow.storage = (() => {
   };
 
   const reset = () => {
+    if (!key) return { ok: false, error: "Log in before resetting tasks." };
     try {
       window.localStorage.removeItem(key);
       blocked = false;
@@ -57,6 +60,7 @@ TaskFlow.storage = (() => {
   };
 
   const loadPreferences = () => {
+    if (!preferencesKey) return { ...defaultPreferences };
     try {
       const raw = window.localStorage.getItem(preferencesKey);
       if (raw === null) return { ...defaultPreferences };
@@ -79,6 +83,7 @@ TaskFlow.storage = (() => {
   };
 
   const savePreferences = (preferences) => {
+    if (!preferencesKey) return { ok: false };
     try {
       window.localStorage.setItem(preferencesKey, JSON.stringify({ version: 1, preferences }));
       return { ok: true };
@@ -87,5 +92,11 @@ TaskFlow.storage = (() => {
     }
   };
 
-  return { load, save, reset, loadPreferences, savePreferences };
+  const setUser = (id) => {
+    key = id ? `taskflow.tasks.v1:${encodeURIComponent(id)}` : null;
+    preferencesKey = id ? `taskflow.preferences.v1:${encodeURIComponent(id)}` : null;
+    blocked = false;
+  };
+
+  return { load, save, reset, loadPreferences, savePreferences, setUser };
 })();

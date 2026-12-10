@@ -2,19 +2,23 @@ const assert = require('node:assert/strict');
 const path = require('node:path');
 const { pathToFileURL } = require('node:url');
 const { chromium } = require('playwright');
+const { installAuth, login } = require('./auth-fixture.cjs');
 
 const url = pathToFileURL(path.resolve(__dirname, '../index.html')).href;
-const key = 'taskflow.tasks.v1';
-const preferencesKey = 'taskflow.preferences.v1';
+const key = 'taskflow.tasks.v1:test-user';
+const preferencesKey = 'taskflow.preferences.v1:test-user';
 
 const run = async () => {
   const browser = await chromium.launch();
   try {
     const context = await browser.newContext({ viewport: { width: 1440, height: 1050 } });
+    await installAuth(context);
     const page = await context.newPage();
+    const reload = async () => { await page.reload(); await login(page); };
     const errors = [];
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(url);
+    await login(page);
     await page.locator('#empty-state').waitFor({ state: 'visible' });
     for (const selector of ['.page-heading [data-action="create"]', '#empty-action']) {
       const button = page.locator(selector);
@@ -72,7 +76,7 @@ const run = async () => {
     assert.match(await rowFor('Ship the proposal').locator('.task-notes p').textContent(), /<img/);
     assert.equal(await rowFor('Ship the proposal').locator('img').count(), 0);
     assert.equal(await page.evaluate(() => window.__xss), undefined);
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('.task-row').count(), 3);
     assert.equal(await page.locator('#count-total').textContent(), '3');
     assert.equal(await page.locator('#count-completed').textContent(), '1');
@@ -130,7 +134,7 @@ const run = async () => {
     await page.locator('#priority-filter').selectOption('Low');
     await page.locator('#category-filter').selectOption('Personal');
     await page.locator('#sort').selectOption('title');
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('#search').inputValue(), 'design');
     assert.equal(await page.locator('#status-filter').inputValue(), 'In Progress');
     assert.equal(await page.locator('#priority-filter').inputValue(), 'Low');
@@ -138,14 +142,14 @@ const run = async () => {
     assert.equal(await page.locator('#sort').inputValue(), 'title');
     assert.equal(await page.locator('.task-row').count(), 1);
     await page.locator('#clear-filters').click();
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('#search').inputValue(), '');
     assert.equal(await page.locator('#status-filter').inputValue(), 'all');
     assert.equal(await page.locator('#priority-filter').inputValue(), 'all');
     assert.equal(await page.locator('#category-filter').inputValue(), '');
     assert.equal(await page.locator('#sort').inputValue(), 'title');
     await page.evaluate((storageKey) => localStorage.setItem(storageKey, '{broken'), preferencesKey);
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('#search').inputValue(), '');
     assert.equal(await page.locator('#storage-warning').isVisible(), false);
 
@@ -180,7 +184,7 @@ const run = async () => {
     await rowFor('Read design notes').locator('[data-action="delete"]').click();
     await page.locator('#confirm-action').click();
     await page.locator('#confirm-dialog').waitFor({ state: 'hidden' });
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('.task-row').count(), 2);
 
     await create('Bulk filtered');
@@ -206,7 +210,7 @@ const run = async () => {
     assert.equal(await page.locator('#selection-count').textContent(), '0 selected');
     assert.equal((await savedTasks()).find((task) => task.title === 'Bulk filtered').status, 'Completed');
     assert.deepEqual((await savedTasks()).filter((task) => task.title !== 'Bulk filtered'), beforeBulk.filter((task) => task.title !== 'Bulk filtered'));
-    await page.reload();
+    await reload();
     assert.equal(await rowFor('Bulk filtered').locator('select').inputValue(), 'Completed');
     await page.locator('#select-all').check();
     await page.locator('#delete-selected').click();
@@ -225,7 +229,7 @@ const run = async () => {
     await page.locator('#confirm-action').click();
     await page.locator('#confirm-dialog').waitFor({ state: 'hidden' });
     await page.locator('#clear-filters').click();
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('.task-row').count(), 2);
     await page.locator('#select-all').check();
     assert.equal(await page.locator('#selection-count').textContent(), '2 selected');
@@ -248,7 +252,7 @@ const run = async () => {
     await page.locator('#confirm-action').click();
     await page.locator('#confirm-dialog').waitFor({ state: 'hidden' });
     await page.locator('#clear-filters').click();
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('.task-row').count(), 2);
 
     const beforeFailure = await savedTasks();
@@ -270,7 +274,7 @@ const run = async () => {
     assert.equal((await savedTasks()).length, 3);
 
     await page.evaluate((storageKey) => localStorage.setItem(storageKey, '{broken'), key);
-    await page.reload();
+    await reload();
     assert.equal(await page.locator('#storage-warning').isVisible(), true);
     assert.equal(await page.locator('.page-heading [data-action="create"]').isDisabled(), true);
     assert.equal(await page.evaluate((storageKey) => localStorage.getItem(storageKey), key), '{broken');
@@ -285,7 +289,7 @@ const run = async () => {
 
     for (const data of [{ version: 2, tasks: [] }, { version: 1, tasks: [{}] }, { version: 1, tasks: [original, original] }]) {
       await page.evaluate(({ storageKey, value }) => localStorage.setItem(storageKey, JSON.stringify(value)), { storageKey: key, value: data });
-      await page.reload();
+      await reload();
       assert.equal(await page.locator('#reset-storage').isVisible(), true);
       assert.equal(await page.locator('.page-heading [data-action="create"]').isDisabled(), true);
     }
@@ -293,11 +297,13 @@ const run = async () => {
     await context.close();
 
     const blockedContext = await browser.newContext();
+    await installAuth(blockedContext);
     await blockedContext.addInitScript(() => {
       Object.defineProperty(window, 'localStorage', { get() { throw new DOMException('Blocked', 'SecurityError'); } });
     });
     const blockedPage = await blockedContext.newPage();
     await blockedPage.goto(url);
+    await login(blockedPage);
     assert.equal(await blockedPage.locator('#storage-warning').isVisible(), true);
     assert.equal(await blockedPage.locator('#reset-storage').isVisible(), false);
     assert.equal(await blockedPage.locator('.page-heading [data-action="create"]').isDisabled(), true);
