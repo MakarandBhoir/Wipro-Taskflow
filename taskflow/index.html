@@ -69,7 +69,13 @@
             <label class="filter"><span>Category</span><select id="category-filter"><option value="">All categories</option></select></label>
             <label class="filter sort-filter"><span>Sort by</span><select id="sort"><option value="due">Due date</option><option value="newest">Newest first</option><option value="priority">Priority</option><option value="title">Task title</option></select></label>
           </div>
-          <div class="list-heading" aria-hidden="true"><span>Task</span><span>Priority</span><span>Status</span><span>Due date</span><span class="align-right">Actions</span></div>
+          <div class="bulk-toolbar">
+            <label class="select-all"><input type="checkbox" id="select-all"> Select all visible tasks</label>
+            <span id="selection-count" aria-live="polite">0 selected</span>
+            <button type="button" class="button secondary small" id="complete-selected" disabled>Complete selected</button>
+            <button type="button" class="button danger small" id="delete-selected" disabled>Delete selected</button>
+          </div>
+          <div class="list-heading" aria-hidden="true"><span></span><span>Task</span><span>Priority</span><span>Status</span><span>Due date</span><span class="align-right">Actions</span></div>
           <ul id="task-list" class="task-list" aria-label="Tasks"></ul>
           <div id="empty-state" class="empty-state" hidden><div class="empty-icon"><svg class="icon"><use href="#icon-logo"/></svg></div><h3 id="empty-title">A clear space. A fresh start.</h3><p id="empty-copy">Add your first task and take it one step at a time.</p><button type="button" class="button primary" id="empty-action"><svg class="icon"><use href="#icon-plus"/></svg><span>New task</span></button></div>
           <footer class="list-footer"><span id="list-summary">0 tasks</span><span><span class="tiny-dot"></span>Saved on this device</span></footer>

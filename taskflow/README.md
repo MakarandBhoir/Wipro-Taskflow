@@ -14,6 +14,7 @@ Google Fonts and an Unsplash workspace photograph are optional visual enhancemen
 
 - Create, view, edit, and delete tasks with title, description, priority, status, category, and due date.
 - Change task status directly from the task list; expand notes to view full descriptions.
+- Select individual tasks or all visible tasks to complete or delete them together. Selection is cleared when filters change or after a successful bulk action; sorting preserves it.
 - Search titles, descriptions, and categories; combine status, priority, and category filters.
 - Sort by due date, creation time, priority, or title.
 - Preserve search, status, priority, category, and sort preferences across browser reloads.
@@ -43,6 +44,6 @@ npm install --prefix /tmp/task-flow-browser-check --no-save --package-lock=false
 NODE_PATH=/tmp/task-flow-browser-check/node_modules node tests/browser-check.cjs
 ```
 
-Checks cover CRUD, all task fields, refresh persistence, input validation, safe text rendering, combined filters, sorting, status changes, date labels, keyboard focus, deletion confirmation, storage recovery, failed writes, blocked storage, and layouts from 320px to 1440px. Tests run in isolated browser contexts, not your personal workspace.
+Checks cover CRUD, bulk actions, all task fields, refresh persistence, input validation, safe text rendering, combined filters, sorting, status changes, date labels, keyboard focus, deletion confirmation, storage recovery, failed writes, blocked storage, and layouts from 320px to 1440px. Tests run in isolated browser contexts, not your personal workspace.
 
 Desktop, mobile, and mobile-form screenshots are written to `/tmp/task-flow-desktop.png`, `/tmp/task-flow-mobile.png`, and `/tmp/task-flow-mobile-form.png`.

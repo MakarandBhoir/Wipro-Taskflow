@@ -36,9 +36,14 @@ TaskFlow.ui = (() => {
     return new Intl.DateTimeFormat(undefined, { month: "short", day: "numeric", year: "numeric" }).format(new Date(year, month - 1, day));
   };
 
-  const taskRow = (task) => {
+  const taskRow = (task, selected) => {
     const row = element("li", `task-row ${task.status === "Completed" ? "completed" : ""}`);
     row.dataset.id = task.id;
+    const checkbox = element("input", "task-select");
+    checkbox.type = "checkbox";
+    checkbox.dataset.id = task.id;
+    checkbox.checked = selected.has(task.id);
+    checkbox.setAttribute("aria-label", `Select ${task.title}`);
     const info = element("div", "task-info");
     info.append(element("h3", "task-title", task.title));
     const meta = element("div", "task-meta");
@@ -69,11 +74,26 @@ TaskFlow.ui = (() => {
     if (overdue) due.append(element("span", "overdue-label", "Overdue"));
     const actions = element("div", "task-actions");
     actions.append(actionButton("edit", `Edit ${task.title}`, "edit", task.id), actionButton("delete", `Delete ${task.title}`, "trash", task.id));
-    row.append(info, priority, status, due, actions);
+    row.append(checkbox, info, priority, status, due, actions);
     return row;
   };
 
-  const render = (tasks, visible, filters) => {
+  const renderSelection = (visible, selected, storageBlocked) => {
+    const selectAll = document.getElementById("select-all");
+    const selectedCount = visible.filter((task) => selected.has(task.id)).length;
+    selectAll.checked = visible.length > 0 && selectedCount === visible.length;
+    selectAll.indeterminate = selectedCount > 0 && selectedCount < visible.length;
+    selectAll.disabled = storageBlocked || visible.length === 0;
+    document.getElementById("selection-count").textContent = `${selectedCount} selected`;
+    document.getElementById("complete-selected").disabled = storageBlocked || selectedCount === 0;
+    document.getElementById("delete-selected").disabled = storageBlocked || selectedCount === 0;
+    document.querySelectorAll(".task-select").forEach((checkbox) => {
+      checkbox.checked = selected.has(checkbox.dataset.id);
+      checkbox.disabled = storageBlocked;
+    });
+  };
+
+  const render = (tasks, visible, filters, selected, storageBlocked) => {
     const todo = tasks.filter((task) => task.status === "To Do").length;
     const ongoing = tasks.filter((task) => task.status === "In Progress").length;
     const completed = tasks.filter((task) => task.status === "Completed").length;
@@ -83,7 +103,8 @@ TaskFlow.ui = (() => {
     document.getElementById("completion-progress").value = percent;
     document.getElementById("progress-label").textContent = `${percent}%`;
     document.getElementById("progress-copy").textContent = tasks.length ? `${completed} of ${tasks.length} tasks completed. Keep your momentum.` : "A fresh start. Make room for what matters.";
-    document.getElementById("task-list").replaceChildren(...visible.map(taskRow));
+    document.getElementById("task-list").replaceChildren(...visible.map((task) => taskRow(task, selected)));
+    renderSelection(visible, selected, storageBlocked);
     document.getElementById("visible-count").textContent = visible.length;
     document.getElementById("list-summary").textContent = `Showing ${visible.length} of ${tasks.length} ${tasks.length === 1 ? "task" : "tasks"}`;
     const filtered = Boolean(filters.search || filters.status !== "all" || filters.priority !== "all" || filters.category);
@@ -146,5 +167,5 @@ TaskFlow.ui = (() => {
     toastTimer = setTimeout(() => { toast.hidden = true; }, error ? 8000 : 4000);
   };
 
-  return { render, showErrors, warning, notify };
+  return { render, renderSelection, showErrors, warning, notify };
 })();

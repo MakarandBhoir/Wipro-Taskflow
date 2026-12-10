@@ -8,6 +8,7 @@
   let editingId = null;
   let confirmation = null;
   let submitting = false;
+  const selected = new Set();
   const filters = storage.loadPreferences();
   const form = document.getElementById("task-form");
   const taskDialog = document.getElementById("task-dialog");
@@ -33,7 +34,10 @@
   };
 
   const render = () => {
-    ui.render(tasks, visibleTasks(), filters);
+    const visible = visibleTasks();
+    const visibleIds = new Set(visible.map((task) => task.id));
+    selected.forEach((id) => { if (!visibleIds.has(id)) selected.delete(id); });
+    ui.render(tasks, visible, filters, selected, storageBlocked);
     document.querySelectorAll('[data-action="create"]').forEach((button) => { button.disabled = storageBlocked; });
     document.getElementById("empty-action").disabled = storageBlocked && !hasFilters();
     document.querySelectorAll('#task-list button, #task-list select').forEach((control) => { control.disabled = storageBlocked; });
@@ -56,6 +60,7 @@
   };
 
   const clearFilters = () => {
+    selected.clear();
     Object.assign(filters, { search: "", status: "all", priority: "all", category: "" });
     syncFilters();
     document.getElementById("search").focus();
@@ -89,7 +94,7 @@
     node.hidden = !message;
   };
 
-  const commit = (next, message, errorId) => {
+  const commit = (next, message, errorId, onSuccess) => {
     const result = storage.save(next);
     if (!result.ok) {
       ui.warning(result.error);
@@ -98,6 +103,7 @@
       return false;
     }
     tasks = next;
+    if (onSuccess) onSuccess();
     ui.warning(null);
     render();
     ui.notify(message);
@@ -119,12 +125,15 @@
   };
 
   const askConfirmation = (kind, task = null) => {
-    confirmation = { kind, id: task?.id };
-    document.getElementById("confirm-title").textContent = kind === "reset" ? "Reset saved data?" : "Delete task?";
+    confirmation = { kind, id: task?.id, ids: kind === "bulk-delete" ? [...selected] : [] };
+    const bulk = kind === "bulk-delete";
+    const count = confirmation.ids.length;
+    document.getElementById("confirm-title").textContent = kind === "reset" ? "Reset saved data?" : bulk ? "Delete selected tasks?" : "Delete task?";
     document.getElementById("confirm-description").textContent = kind === "reset"
       ? "This permanently removes Task Flow's saved data on this device. This cannot be undone."
-      : `Delete "${task.title}"? This cannot be undone.`;
-    document.querySelector("#confirm-action span").textContent = kind === "reset" ? "Reset saved data" : "Delete task";
+      : bulk ? `Delete ${count} selected ${count === 1 ? "task" : "tasks"}? This cannot be undone.`
+        : `Delete "${task.title}"? This cannot be undone.`;
+    document.querySelector("#confirm-action span").textContent = kind === "reset" ? "Reset saved data" : bulk ? "Delete selected" : "Delete task";
     setInlineError("confirm-error", null);
     openDialog(confirmDialog);
   };
@@ -173,6 +182,7 @@
     if (create) { openTask(); return; }
     const view = event.target.closest("[data-view], [data-stat]");
     if (view) {
+      selected.clear();
       filters.status = view.dataset.view || view.dataset.stat;
       syncFilters();
       return;
@@ -186,6 +196,13 @@
   });
 
   document.getElementById("task-list").addEventListener("change", (event) => {
+    const checkbox = event.target.closest(".task-select");
+    if (checkbox && !storageBlocked) {
+      if (checkbox.checked) selected.add(checkbox.dataset.id);
+      else selected.delete(checkbox.dataset.id);
+      ui.renderSelection(visibleTasks(), selected, storageBlocked);
+      return;
+    }
     const control = event.target.closest('select[data-action="status"]');
     if (!control || storageBlocked) return;
     const task = tasks.find((item) => item.id === control.dataset.id);
@@ -200,29 +217,58 @@
     }
   });
 
+  document.getElementById("select-all").addEventListener("change", (event) => {
+    if (storageBlocked) return;
+    visibleTasks().forEach((task) => {
+      if (event.target.checked) selected.add(task.id);
+      else selected.delete(task.id);
+    });
+    ui.renderSelection(visibleTasks(), selected, storageBlocked);
+  });
+
+  document.getElementById("complete-selected").addEventListener("click", () => {
+    if (storageBlocked || !selected.size) return;
+    const now = new Date().toISOString();
+    const next = tasks.map((task) => selected.has(task.id) && task.status !== "Completed" ? { ...task, status: "Completed", updatedAt: now } : task);
+    if (commit(next, "Selected tasks completed.", null, () => selected.clear())) {
+      const selectAll = document.getElementById("select-all");
+      (selectAll.disabled ? document.querySelector('[data-action="create"]') : selectAll).focus();
+    }
+  });
+
+  document.getElementById("delete-selected").addEventListener("click", () => {
+    if (!storageBlocked && selected.size) askConfirmation("bulk-delete");
+  });
+
   document.getElementById("confirm-action").addEventListener("click", () => {
     if (!confirmation) return;
     if (confirmation.kind === "reset") {
       const result = storage.reset();
       if (!result.ok) { setInlineError("confirm-error", result.error); return; }
       tasks = [];
+      selected.clear();
       storageBlocked = false;
       ui.warning(null);
       render();
       ui.notify("Saved data reset. Your workspace is ready.");
       confirmDialog.close();
+    } else if (confirmation.kind === "bulk-delete") {
+      const ids = new Set(confirmation.ids);
+      if (commit(tasks.filter((task) => !ids.has(task.id)), "Selected tasks deleted.", "confirm-error", () => selected.clear())) confirmDialog.close();
     } else if (commit(tasks.filter((task) => task.id !== confirmation.id), "Task deleted.", "confirm-error")) {
       confirmDialog.close();
     }
   });
 
   document.getElementById("search").addEventListener("input", (event) => {
+    selected.clear();
     filters.search = event.target.value.trim();
     persistFilters();
     render();
   });
   [["status-filter", "status"], ["priority-filter", "priority"], ["category-filter", "category"], ["sort", "sort"]].forEach(([id, key]) => {
     document.getElementById(id).addEventListener("change", (event) => {
+      if (key !== "sort") selected.clear();
       filters[key] = event.target.value;
       persistFilters();
       render();
