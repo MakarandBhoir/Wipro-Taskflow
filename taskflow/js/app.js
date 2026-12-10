@@ -231,7 +231,8 @@
     const now = new Date().toISOString();
     const next = tasks.map((task) => selected.has(task.id) && task.status !== "Completed" ? { ...task, status: "Completed", updatedAt: now } : task);
     if (commit(next, "Selected tasks completed.", null, () => selected.clear())) {
-      document.getElementById("select-all").focus();
+      const selectAll = document.getElementById("select-all");
+      (selectAll.disabled ? document.querySelector('[data-action="create"]') : selectAll).focus();
     }
   });
 
