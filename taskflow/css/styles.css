@@ -36,6 +36,14 @@ button { letter-spacing: 0; }
 .skip-link { position: fixed; top: -60px; left: 16px; padding: 10px 16px; background: var(--surface); z-index: 10; }
 .skip-link:focus { top: 12px; }
 .app-shell { display: grid; grid-template-columns: 238px minmax(0, 1fr); min-height: 100vh; }
+.login-screen { display: grid; place-items: center; min-height: 100vh; padding: 24px; }
+.login-card { width: 100%; max-width: 430px; padding: 28px; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.login-card p { color: var(--muted); }
+.login-card .form-error { color: var(--red); }
+.login-card > button { width: 100%; margin-top: 16px; }
+#account-email { overflow-wrap: anywhere; }
+.profile div { min-width: 0; }
+#logout { margin-bottom: 20px; }
 .sidebar { display: flex; flex-direction: column; padding: 34px 22px 0; background: var(--surface); border-right: 1px solid var(--line); }
 .brand { display: flex; align-items: center; gap: 8px; font-family: 'Manrope', sans-serif; font-size: 25px; font-weight: 800; text-decoration: none; }
 .brand-light { color: var(--teal); margin-left: -8px; }
