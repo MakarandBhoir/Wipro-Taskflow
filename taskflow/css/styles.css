@@ -78,6 +78,8 @@ h1 span { color: var(--teal); }
 .button { display: inline-flex; justify-content: center; align-items: center; gap: 8px; min-height: 42px; padding: 10px 16px; border: 1px solid transparent; font-weight: 600; font-size: 12px; white-space: normal; }
 .primary { background: var(--teal); color: #fff; box-shadow: 0 2px 3px #087f7212; }
 .primary:hover { background: var(--teal-dark); }
+.page-heading [data-action="create"], #empty-action { background: #1d4ed8; }
+.page-heading [data-action="create"]:hover, #empty-action:hover { background: #1e40af; }
 .secondary { background: white; border-color: #d5dee1; }
 .secondary:hover { background: #f0f4f4; }
 .danger { background: var(--red); color: #fff; }

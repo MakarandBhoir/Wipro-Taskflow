@@ -16,6 +16,18 @@ const run = async () => {
     page.on('pageerror', (error) => errors.push(error.message));
     await page.goto(url);
     await page.locator('#empty-state').waitFor({ state: 'visible' });
+    for (const selector of ['.page-heading [data-action="create"]', '#empty-action']) {
+      const button = page.locator(selector);
+      assert.equal(await button.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(29, 78, 216)');
+      await button.hover();
+      assert.equal(await button.evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(30, 64, 175)');
+      await page.mouse.move(0, 0);
+    }
+    assert.equal(await page.locator('#save-task').evaluate((element) => getComputedStyle(element).backgroundColor), 'rgb(8, 127, 114)');
+    await page.locator('#empty-action').click();
+    await page.locator('#task-dialog').waitFor({ state: 'visible' });
+    await page.keyboard.press('Escape');
+    await page.locator('#task-dialog').waitFor({ state: 'hidden' });
     const today = await page.evaluate(() => TaskFlow.validation.today());
     const past = await page.evaluate(() => {
       const date = new Date();
