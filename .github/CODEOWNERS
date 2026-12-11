@@ -1,2 +1,2 @@
-*.js  @MakarandBhoir
-*.md  @MakarandBhoir
+*  @MakarandBhoir
+/js/*.js  @MakarandBhoir
